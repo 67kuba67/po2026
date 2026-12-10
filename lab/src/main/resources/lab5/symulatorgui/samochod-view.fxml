@@ -16,6 +16,7 @@
 <?import javafx.scene.layout.VBox?>
 
 <BorderPane xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+            fx:controller="lab5.symulatorgui.SamochodController"
             style="-fx-base: #3c3f41; -fx-background: #2b2b2b; -fx-control-inner-background: #45494a;">
 
     <left>
@@ -37,8 +38,8 @@
                                     <TextField fx:id="speedTextField" editable="false" GridPane.rowIndex="3" GridPane.columnIndex="1"/>
                                 </GridPane>
                                 <HBox spacing="5">
-                                    <Button fx:id="startButton" text="Włącz"/>
-                                    <Button fx:id="stopButton" text="Wyłącz"/>
+                                    <Button fx:id="startButton" text="Włącz" onAction="#onStartButton"/>
+                                    <Button fx:id="stopButton" text="Wyłącz" onAction="#onStopButton"/>
                                 </HBox>
                             </VBox>
                         </content>
@@ -56,8 +57,8 @@
                                     <TextField fx:id="gearTextField" editable="false" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
                                 </GridPane>
                                 <HBox spacing="5">
-                                    <Button fx:id="gearUpButton" text="Zwiększ bieg"/>
-                                    <Button fx:id="gearDownButton" text="Zmniejsz bieg"/>
+                                    <Button fx:id="gearUpButton" text="Zwiększ bieg" onAction="#onGearUpButton"/>
+                                    <Button fx:id="gearDownButton" text="Zmniejsz bieg" onAction="#onGearDownButton"/>
                                 </HBox>
                             </VBox>
                         </content>
@@ -75,8 +76,8 @@
                                     <TextField fx:id="rpmTextField" editable="false" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
                                 </GridPane>
                                 <HBox spacing="5">
-                                    <Button fx:id="throttleUpButton" text="Dodaj gazu"/>
-                                    <Button fx:id="throttleDownButton" text="Ujmij gazu"/>
+                                    <Button fx:id="throttleUpButton" text="Dodaj gazu" onAction="#onThrottleUpButton"/>
+                                    <Button fx:id="throttleDownButton" text="Ujmij gazu" onAction="#onThrottleDownButton"/>
                                 </HBox>
                             </VBox>
                         </content>
@@ -94,8 +95,8 @@
                                     <TextField fx:id="clutchStateTextField" editable="false" GridPane.rowIndex="2" GridPane.columnIndex="1"/>
                                 </GridPane>
                                 <HBox spacing="5">
-                                    <Button fx:id="clutchPressButton" text="Naciśnij"/>
-                                    <Button fx:id="clutchReleaseButton" text="Zwolnij"/>
+                                    <Button fx:id="clutchPressButton" text="Naciśnij" onAction="#onClutchPressButton"/>
+                                    <Button fx:id="clutchReleaseButton" text="Zwolnij" onAction="#onClutchReleaseButton"/>
                                 </HBox>
                             </VBox>
                         </content>
