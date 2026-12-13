@@ -1,38 +1,56 @@
-@startuml
+@startuml 01-przypadki-uzycia
+' System Rozgrywek Turniejowych z Rankingiem ELO:
+' rejestracja meczow, aktualizacja rankingu graczy po kazdym wyniku
+' i generowanie drabinki na kolejna runde.
+
 left to right direction
 
-' TODO: zastąpcie "Użytkownik" właściwą nazwą aktora (np. Klient, Pracownik,
-' Administrator...) i dodajcie kolejnych aktorów, jeśli ich macie więcej.
-actor "Użytkownik" as User
+actor "Organizator" as Organizator
 
-package "Nazwa waszej aplikacji" {
+package "System Rozgrywek Turniejowych" {
 
-    ' TODO: to są tylko przykładowe, generyczne przypadki użycia.
-    ' Zastąpcie je / dopiszcie własne, dopasowane do waszego tematu projektu.
-    usecase "Zaloguj się" as UC_Login
-    usecase "Przeglądaj dane" as UC_Browse
-    usecase "Dodaj nowy element" as UC_Add
-    usecase "Edytuj istniejący element" as UC_Edit
-    usecase "Usuń element" as UC_Delete
+  package "Gracze i ranking ELO" {
+    usecase "Dodaj gracza" as UC_DodajGracza
+    usecase "Przeglądaj ranking ELO" as UC_Ranking
+    usecase "Zaktualizuj ranking ELO graczy" as UC_ELO
+  }
 
-    User --> UC_Login
-    User --> UC_Browse
-    User --> UC_Add
-    User --> UC_Edit
-    User --> UC_Delete
+  package "Organizacja turnieju" {
+    usecase "Utwórz turniej" as UC_Utworz
+    usecase "Rozpocznij turniej" as UC_Rozpocznij
+    usecase "Przeglądaj tabelę turnieju" as UC_Tabela
+  }
 
-    ' Przykład relacji <<include>> — UC_Add zawsze wymaga bycia zalogowanym.
-    UC_Add .> UC_Login : <<include>>
-    UC_Edit .> UC_Login : <<include>>
-    UC_Delete .> UC_Login : <<include>>
+  package "Mecze i drabinka" {
+    usecase "Zarejestruj wynik meczu" as UC_Wynik
+    usecase "Wygeneruj drabinkę rundy" as UC_Generuj
+    usecase "Przeglądaj drabinkę turnieju" as UC_Drabinka
+  }
 }
 
-' Wskazówki:
-' - left to right direction układa aktorów po lewej, przypadki po prawej
-'   (czytelniejsze przy więcej niż 1 aktorze).
-' - <<include>> = przypadek ZAWSZE wywołuje inny jako swoją część.
-' - <<extend>> = przypadek OPCJONALNIE rozszerza inny, tylko w pewnych warunkach.
-' - Grupujcie powiązane przypadki użycia w podpakiety (package "Nazwa grupy" { ... }),
-'   jeśli macie ich więcej niż 5-6 — tak jak w materiale z zajęć (system biblioteczny).
+Organizator --> UC_DodajGracza
+Organizator --> UC_Ranking
+Organizator --> UC_Utworz
+Organizator --> UC_Rozpocznij
+Organizator --> UC_Tabela
+Organizator --> UC_Wynik
+Organizator --> UC_Drabinka
+
+UC_Rozpocznij ..> UC_Generuj : <<include>>
+UC_Wynik ..> UC_ELO : <<include>>
+UC_Generuj ..> UC_Wynik : <<extend>>
+
+note right of UC_Utworz
+  nazwa, liczba rund, wybór graczy;
+  system rozgrywek: szwajcarski
+end note
+
+note right of UC_Wynik
+  wygrana / remis / przegrana:
+  3 / 1 / 0 pkt w tabeli turnieju;
+  drabinka kolejnej rundy tylko po
+  wyniku ostatniego meczu rundy
+  (i jeśli to nie była ostatnia runda)
+end note
 
 @enduml
