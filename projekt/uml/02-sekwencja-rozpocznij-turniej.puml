@@ -1,0 +1,52 @@
+@startuml 02-sekwencja-rozpocznij-turniej
+' Przypadek uzycia: "Rozpocznij turniej"
+' (z <<include>> "Wygeneruj drabinke rundy" - runda 1)
+
+actor "Organizator" as Org
+participant ":SystemRozgrywek" as S
+participant ":Turniej" as T
+participant ":GeneratorDrabinki" as GD
+participant ":Uczestnik" as U
+
+Org -> S ++ : rozpocznijTurniej(nazwaTurnieju)
+S -> T ++ : rozpocznij()
+
+alt turniej już trwa lub mniej niż 2 uczestników
+  T --> S : błąd: nie można rozpocząć
+  S --> Org : "Nie można rozpocząć turnieju"
+else można rozpocząć
+  T -> GD ++ : wygenerujRunde(uczestnicy, 1)
+  GD -> U ++ : getRankingElo()
+  U --> GD -- : ranking
+  note right of U
+    Uczestnik pobiera ELO
+    od swojego Gracza
+  end note
+  note left of GD
+    runda 1: wszyscy mają 0 pkt,
+    więc sortowanie tylko wg ELO;
+    górna połowa gra z dolną
+    (1. z n/2+1., 2. z n/2+2. ...)
+  end note
+  create participant "runda1 : Runda" as R
+  GD -> R : new Runda(1, pary, pauzujacy)
+  GD --> T -- : runda1
+
+  opt nieparzysta liczba graczy
+    T -> U ++ : dodajPunkty(3)
+    deactivate U
+    note right of U
+      pauzuje gracz z najniższym ELO:
+      3 pkt, bez zmiany ELO
+    end note
+  end
+
+  T -> T : ustawStatus(TRWA)
+  T --> S : runda1
+  S --> Org : drabinka rundy 1
+end
+
+deactivate T
+deactivate S
+
+@enduml

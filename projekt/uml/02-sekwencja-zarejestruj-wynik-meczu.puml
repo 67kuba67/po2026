@@ -1,0 +1,85 @@
+@startuml 02-sekwencja-zarejestruj-wynik-meczu
+' Przypadek uzycia: "Zarejestruj wynik meczu"
+' (z <<include>> "Zaktualizuj ranking ELO graczy"
+'  oraz <<extend>> "Wygeneruj drabinke rundy")
+
+actor "Organizator" as Org
+participant ":SystemRozgrywek" as S
+participant ":Turniej" as T
+participant ":Runda" as R
+participant ":Mecz" as M
+participant ":KalkulatorElo" as KE
+participant ":Gracz" as G
+participant ":Uczestnik" as U
+participant ":GeneratorDrabinki" as GD
+
+Org -> S ++ : zarejestrujWynik(nazwaTurnieju, idMeczu, wynik)
+S -> T ++ : zarejestrujWynik(idMeczu, wynik)
+T -> R ++ : znajdzMecz(idMeczu)
+R --> T -- : mecz
+
+alt mecz ma już zarejestrowany wynik
+  T --> S : błąd: wynik już zarejestrowany
+  S --> Org : "Ten mecz ma już wynik"
+else mecz bez wyniku
+  T -> M ++ : ustawWynik(wynik)
+  deactivate M
+
+  T -> KE ++ : aktualizujRanking(mecz)
+  note right of KE
+    dla obu graczy meczu:
+    E  = 1 / (1 + 10^((Rb - Ra) / 400))
+    R' = R + K * (S - E)
+    S = 1 / 0,5 / 0 (wygrana / remis / przegrana)
+  end note
+  KE -> G ++ : getRankingElo()
+  G --> KE -- : ranking
+  KE -> G ++ : ustawRankingElo(nowyRanking)
+  deactivate G
+  deactivate KE
+
+  T -> U ++ : dodajPunkty(punkty)
+  deactivate U
+  note right of U
+    3 / 1 / 0 pkt w tabeli turnieju,
+    dla obu graczy meczu
+  end note
+
+  T -> R ++ : czyZakonczona()
+  R --> T -- : true / false
+
+  alt runda trwa
+    T --> S : wynik zapisany
+    S --> Org : "Wynik zapisany"
+  else runda zakończona i są jeszcze kolejne rundy
+    T -> GD ++ : wygenerujRunde(uczestnicy, numerRundy)
+    note right of GD
+      system szwajcarski:
+      pary wg punktów w tabeli,
+      przy równych punktach wg ELO;
+      bez powtórzeń par z wcześniejszych rund
+    end note
+    create participant "nastepna : Runda" as R2
+    GD -> R2 : new Runda(numer, pary, pauzujacy)
+    GD --> T -- : nastepnaRunda
+    opt nieparzysta liczba graczy
+      T -> U ++ : dodajPunkty(3)
+      deactivate U
+      note right of U
+        pauza = 3 pkt,
+        bez zmiany ELO
+      end note
+    end
+    T --> S : drabinka kolejnej rundy
+    S --> Org : "Wynik zapisany, drabinka rundy N+1 gotowa"
+  else zakończona ostatnia runda
+    T -> T : zakoncz()
+    T --> S : zwycięzca turnieju
+    S --> Org : "Turniej zakończony"
+  end
+end
+
+deactivate T
+deactivate S
+
+@enduml
