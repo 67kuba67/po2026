@@ -115,7 +115,7 @@
                 </padding>
                 <Label text="Samochód:"/>
                 <ComboBox fx:id="carComboBox" prefWidth="200"/>
-                <Button fx:id="addCarButton" text="Dodaj nowy"/>
+                <Button fx:id="addCarButton" text="Dodaj nowy" onAction="#onAddCarButton"/>
                 <Button fx:id="removeCarButton" text="Usuń"/>
             </HBox>
             <Pane fx:id="mapPane" style="-fx-background-color: #5e9e58;" VBox.vgrow="ALWAYS">

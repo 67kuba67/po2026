@@ -1,6 +1,9 @@
 package lab5.symulator;
 
-public class Samochod
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+public class Samochod extends Thread
 {
     private String model;
     private String nrRejestracyjny;
@@ -8,6 +11,9 @@ public class Samochod
     private Silnik silnik;
     private SkrzyniaBiegow skrzynia;
     private Pozycja pozycja;
+    private volatile Pozycja cel;
+
+    private final List<SamochodListener> listeners = new CopyOnWriteArrayList<>();
 
     public Samochod(String model, String nrRejestracyjny, double waga,
                     Silnik silnik, SkrzyniaBiegow skrzynia, Pozycja pozycja)
@@ -18,22 +24,113 @@ public class Samochod
         this.silnik = silnik;
         this.skrzynia = skrzynia;
         this.pozycja = pozycja;
+
+        setDaemon(true);
+        start();
+    }
+
+    public void jedzDo(Pozycja nowyCel)
+    {
+        this.cel = nowyCel;
+    }
+
+    @Override
+    public void run()
+    {
+        double dt = 0.1;
+        while (true)
+        {
+            Pozycja docelowa = cel;
+            if (docelowa != null && !pozycja.rowna(docelowa))
+            {
+                pozycja.przemiesc(dt, getPredkosc(), docelowa);
+                notifyListeners();
+            }
+            try
+            {
+                Thread.sleep(100);
+            }
+            catch (InterruptedException e)
+            {
+                return;
+            }
+        }
+    }
+
+    public void addListener(SamochodListener l)
+    {
+        listeners.add(l);
+    }
+
+    public void removeListener(SamochodListener l)
+    {
+        listeners.remove(l);
+    }
+
+    private void notifyListeners()
+    {
+        for (SamochodListener l : listeners)
+        {
+            l.update();
+        }
     }
 
     public void wlacz()
     {
         silnik.uruchom();
+        notifyListeners();
     }
 
     public void wylacz()
     {
         silnik.zatrzymaj();
         skrzynia.zeruj();
+        notifyListeners();
+    }
+
+    public void zwiekszBieg() throws Exception
+    {
+        skrzynia.zwiekszBieg();
+        notifyListeners();
+    }
+
+    public void zmniejszBieg() throws Exception
+    {
+        skrzynia.zmniejszBieg();
+        notifyListeners();
+    }
+
+    public void dodajGazu()
+    {
+        silnik.zwiekszObroty();
+        notifyListeners();
+    }
+
+    public void ujmijGazu()
+    {
+        silnik.zmniejszObroty();
+        notifyListeners();
+    }
+
+    public void wcisnijSprzeglo()
+    {
+        skrzynia.getSprzeglo().wcisnij();
+        notifyListeners();
+    }
+
+    public void zwolnijSprzeglo()
+    {
+        skrzynia.getSprzeglo().zwolnij();
+        notifyListeners();
     }
 
     public double getPredkosc()
     {
-        return 0.01 * silnik.getObroty() * skrzynia.getAktualnyBieg();
+        if (skrzynia.getSprzeglo().getStanSprzegla())
+        {
+            return 0;
+        }
+        return 0.05 * silnik.getObroty() * skrzynia.getAktualnyBieg();
     }
 
     public String getModel()
@@ -72,41 +169,24 @@ public class Samochod
         return model + " (" + nrRejestracyjny + ")";
     }
 
-    public static void main(String[] args)
+    public static void main(String[] args) throws Exception
     {
-        Silnik silnik = new Silnik("Opel", "2.2");
-        Sprzeglo sprzeglo = new Sprzeglo("Sachs", "R5");
-        SkrzyniaBiegow skrzynia = new SkrzyniaBiegow("R", "28", sprzeglo);
-        Pozycja pozycja = new Pozycja();
+        Samochod s = new Samochod("Opel Omega", "KR 11111", 1500,
+                new Silnik("Opel", "2.2"),
+                new SkrzyniaBiegow("R", "28", new Sprzeglo("Sachs", "R5")),
+                new Pozycja());
 
-        Samochod samochod = new Samochod("Opel Omega", "KR 11111", 1500, silnik, skrzynia, pozycja);
+        s.wlacz();
+        s.wcisnijSprzeglo();
+        s.zwiekszBieg();
+        s.zwolnijSprzeglo();
 
-        samochod.wlacz();
+        s.jedzDo(new Pozycja(300, 200));
 
-        try
+        for (int i = 0; i < 20; i++)
         {
-            sprzeglo.wcisnij();
-            skrzynia.zwiekszBieg();
-            skrzynia.zwiekszBieg();
-            skrzynia.zmniejszBieg();
-            sprzeglo.zwolnij();
-
-            skrzynia.zwiekszBieg();
+            System.out.println(s.getPozycja().getPozycja());
+            Thread.sleep(100);
         }
-        catch (Exception e)
-        {
-            System.out.println("blad: " + e.getMessage());
-        }
-
-        Pozycja cel = new Pozycja(10, 5);
-        pozycja.przemiesc(0.1, 20, cel);
-        System.out.println(pozycja.getPozycja());
-
-        System.out.println("silnik: " + silnik.getProducent() + " " + silnik.getModel() + " " + silnik.getObroty());
-        System.out.println("bieg: " + skrzynia.getAktualnyBieg());
-        System.out.println("sprzeglo wcisniete: " + sprzeglo.getStanSprzegla());
-        System.out.println("pozycja: " + pozycja.getPozycja());
-
-        samochod.wylacz();
     }
 }

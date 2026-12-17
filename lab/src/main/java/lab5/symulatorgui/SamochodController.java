@@ -1,14 +1,23 @@
 package lab5.symulatorgui;
 
+import javafx.application.Platform;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
 import javafx.fxml.FXML;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Scene;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.TextField;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.Pane;
+import javafx.stage.Stage;
 import lab5.symulator.*;
 
-public class SamochodController
+import java.io.IOException;
+
+public class SamochodController implements SamochodListener
 {
     @FXML private TextField modelTextField;
     @FXML private TextField registrationTextField;
@@ -37,104 +46,159 @@ public class SamochodController
     @FXML private Pane mapPane;
     @FXML private ImageView carImageView;
 
-    private Samochod samochod = new Samochod("Opel Omega", "KR 11111", 1500,
-            new Silnik("Opel", "2.2"),
-            new SkrzyniaBiegow("R", "28", new Sprzeglo("Sachs", "R5")),
-            new Pozycja());
+    private ObservableList<Samochod> samochody = FXCollections.observableArrayList();
+    private Samochod samochod;
 
     @FXML
     public void initialize()
     {
+        samochody.add(new Samochod("Opel Omega", "KR 11111", 1500,
+                new Silnik("Opel", "2.2"),
+                new SkrzyniaBiegow("R", "28", new Sprzeglo("Sachs", "R5")),
+                new Pozycja()));
+
+        samochody.add(new Samochod("Fiat Panda", "KR 22222", 900,
+                new Silnik("Fiat", "1.2"),
+                new SkrzyniaBiegow("ZF", "S5", new Sprzeglo("Valeo", "V8")),
+                new Pozycja(200, 150)));
+
+        carComboBox.setItems(samochody);
+
+        carComboBox.setOnAction(event ->
+                ustawAktywny(carComboBox.getSelectionModel().getSelectedItem()));
+
+        carComboBox.getSelectionModel().selectFirst();
+        ustawAktywny(carComboBox.getSelectionModel().getSelectedItem());
+
+        mapPane.setOnMouseClicked(event -> {
+            Pozycja cel = new Pozycja(event.getX(), event.getY());
+            samochod.jedzDo(cel);
+        });
+    }
+
+    @Override
+    public void update()
+    {
+        Platform.runLater(() -> refresh());
+    }
+
+    private void ustawAktywny(Samochod nowy)
+    {
+        if (samochod != null) samochod.removeListener(this);
+        samochod = nowy;
+        if (samochod != null) samochod.addListener(this);
         refresh();
     }
 
     private void refresh()
     {
+        modelTextField.setText(samochod.getModel());
+        speedTextField.setText(String.valueOf(samochod.getPredkosc()));
+        gearTextField.setText(String.valueOf(samochod.getSkrzynia().getAktualnyBieg()));
+        rpmTextField.setText(String.valueOf(samochod.getSilnik().getObroty()));
+
+        registrationTextField.setText(samochod.getNrRejestracyjny());
+        weightTextField.setText(String.valueOf(samochod.getWaga()));
+
+        gearboxProducerTextField.setText(samochod.getSkrzynia().getProducent());
+        gearboxModelTextField.setText(samochod.getSkrzynia().getModel());
+
+        engineProducerTextField.setText(samochod.getSilnik().getProducent());
+        engineModelTextField.setText(samochod.getSilnik().getModel());
+
+        clutchProducerTextField.setText(samochod.getSkrzynia().getSprzeglo().getProducent());
+        clutchModelTextField.setText(samochod.getSkrzynia().getSprzeglo().getModel());
+        clutchStateTextField.setText(samochod.getSkrzynia().getSprzeglo().getStanSprzegla() ? "wciśnięte" : "zwolnione");
+
+        carImageView.setTranslateX(samochod.getPozycja().getX());
+        carImageView.setTranslateY(samochod.getPozycja().getY());
+    }
+
+    private void pokazBlad(String wiadomosc)
     {
-            modelTextField.setText(samochod.getModel());
-            speedTextField.setText(String.valueOf(samochod.getPredkosc()));
-            gearTextField.setText(String.valueOf(samochod.getSkrzynia().getAktualnyBieg()));
-            rpmTextField.setText(String.valueOf(samochod.getSilnik().getObroty()));
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Błąd");
+        alert.setHeaderText(null);
+        alert.setContentText(wiadomosc);
+        alert.showAndWait();
+    }
 
-            registrationTextField.setText(samochod.getNrRejestracyjny());
-            weightTextField.setText(String.valueOf(samochod.getWaga()));
+    @FXML
+    private void onAddCarButton() throws IOException
+    {
+        FXMLLoader loader = new FXMLLoader(getClass().getResource("dodaj-samochod-view.fxml"));
+        Stage stage = new Stage();
+        stage.setScene(new Scene(loader.load()));
+        stage.setTitle("Dodaj nowy samochód");
+        DodajSamochodController ctrl = loader.getController();
+        ctrl.setMainController(this);
+        stage.show();
+    }
 
-            gearboxProducerTextField.setText(samochod.getSkrzynia().getProducent());
-            gearboxModelTextField.setText(samochod.getSkrzynia().getModel());
+    public void dodajSamochod(Samochod nowy)
+    {
+        samochody.add(nowy);
+        carComboBox.getSelectionModel().select(nowy);
+        ustawAktywny(nowy);
+    }
 
-            engineProducerTextField.setText(samochod.getSilnik().getProducent());
-            engineModelTextField.setText(samochod.getSilnik().getModel());
-
-            clutchProducerTextField.setText(samochod.getSkrzynia().getSprzeglo().getProducent());
-            clutchModelTextField.setText(samochod.getSkrzynia().getSprzeglo().getModel());
-            clutchStateTextField.setText(samochod.getSkrzynia().getSprzeglo().getStanSprzegla() ? "wciśnięte" : "zwolnione");
-
-            carImageView.setTranslateX(samochod.getPozycja().getX());
-            carImageView.setTranslateY(samochod.getPozycja().getY());
+    public boolean istniejeNumer(String nrRejestracyjny)
+    {
+        for (Samochod s : samochody)
+        {
+            if (s.getNrRejestracyjny().equalsIgnoreCase(nrRejestracyjny))
+            {
+                return true;
+            }
         }
+        return false;
     }
 
     @FXML
     private void onStartButton() {
-        System.out.println("Wlacz");
         samochod.wlacz();
-        refresh();
     }
 
     @FXML
     private void onStopButton() {
-        System.out.println("Wylacz");
         samochod.wylacz();
-        refresh();
     }
 
     @FXML
     private void onGearUpButton() {
-        System.out.println("Zwieksz bieg");
         try {
-            samochod.getSkrzynia().zwiekszBieg();
+            samochod.zwiekszBieg();
         } catch (Exception e) {
-            System.out.println("Blad: " + e.getMessage());
+            pokazBlad(e.getMessage());
         }
-        refresh();
     }
 
     @FXML
     private void onGearDownButton() {
-        System.out.println("Zmniejsz bieg");
         try {
-            samochod.getSkrzynia().zmniejszBieg();
+            samochod.zmniejszBieg();
         } catch (Exception e) {
-            System.out.println("Blad: " + e.getMessage());
+            pokazBlad(e.getMessage());
         }
-        refresh();
     }
 
     @FXML
     private void onThrottleUpButton() {
-        System.out.println("Dodaj gazu");
-        samochod.getSilnik().zwiekszObroty();
-        refresh();
+        samochod.dodajGazu();
     }
 
     @FXML
     private void onThrottleDownButton() {
-        System.out.println("Ujmij gazu");
-        samochod.getSilnik().zmniejszObroty();
-        refresh();
+        samochod.ujmijGazu();
     }
 
     @FXML
     private void onClutchPressButton() {
-        System.out.println("Wcisnij sprzeglo");
-        samochod.getSkrzynia().getSprzeglo().wcisnij();
-        refresh();
+        samochod.wcisnijSprzeglo();
     }
 
     @FXML
     private void onClutchReleaseButton() {
-        System.out.println("Zwolnij sprzeglo");
-        samochod.getSkrzynia().getSprzeglo().zwolnij();
-        refresh();
+        samochod.zwolnijSprzeglo();
     }
 }
